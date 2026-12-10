@@ -30,6 +30,14 @@ const leaveCurrentRoom = (io, socket) => {
     }
 }
 
+function getPublicIdFromUrl(url) {
+    const afterUpload = url.split("/upload/")[1];
+    if (!afterUpload) return null;
+
+    const withoutVersion = afterUpload.split("/").slice(1).join("/");
+    return withoutVersion.split(".").slice(0, -1).join(".");
+}
+
 export default function setupChatSockets(io) {
     io.use((socket, next) => {
         try {
@@ -180,6 +188,17 @@ export default function setupChatSockets(io) {
                 if (deleted) {
                     io.to(room).emit("message_deleted", { messageId });
                     await invalidateRoomCache(room)
+
+                    if (deleted.imageUrl) {
+                        const publicId = getPublicIdFromUrl(deleted.imageUrl);
+                        if (publicId) {
+                            try {
+                                await cloudinary.uploader.destroy(publicId);
+                            } catch (cloudErr) {
+                                logger.error({ err: cloudErr, publicId }, "Failed to delete image from Cloudinary");
+                            }
+                        }
+                    }
                 }
             } catch (err) {
                 logger.error({ err, room }, "Unable to delete message");
