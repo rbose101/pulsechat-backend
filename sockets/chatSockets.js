@@ -175,7 +175,7 @@ export default function setupChatSockets(io) {
             try {
                 const deleted = await Message.findOneAndUpdate(
                     { _id: messageId, sender: socket.user.username },
-                    { text: "This message was deleted", isDeleted: true }
+                    { text: "This message was deleted", isDeleted: true, imageUrl: null }
                 );
                 if (deleted) {
                     io.to(room).emit("message_deleted", { messageId });
