@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import Message from "../models/Message.js";
 import { redis } from "../config/redis.js";
 import { logger } from "../config/logger.js";
+import cloudinary from "../config/cloudinary.js"
 
 const roomUsers = new Map();
 
