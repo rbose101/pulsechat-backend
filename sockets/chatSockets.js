@@ -31,7 +31,7 @@ const leaveCurrentRoom = (io, socket) => {
     }
 }
 
-function getPublicIdFromUrl(url) {
+export function getPublicIdFromUrl(url) {
     const afterUpload = url.split("/upload/")[1];
     if (!afterUpload) return null;
 
@@ -39,7 +39,7 @@ function getPublicIdFromUrl(url) {
     return withoutVersion.split(".").slice(0, -1).join(".");
 }
 
-export default function setupChatSockets(io) {
+export function setupChatSockets(io) {
     io.use((socket, next) => {
         try {
             const token = socket.handshake.auth.token

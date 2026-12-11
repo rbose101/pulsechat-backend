@@ -2,6 +2,9 @@ import { logger } from "../config/logger.js";
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import Message from "../models/Message.js";
+import cloudinary from "../config/cloudinary.js";
+import { getPublicIdFromUrl } from "../sockets/chatSockets.js";
 
 export const handleLogin = async (req, res) => {
     try {
@@ -72,5 +75,39 @@ export const handleRegister = async (req, res) => {
     } catch (err) {
         logger.error({ err }, "Error during registration");
         return res.status(500).json({ error: "Internal server error" });
+    }
+}
+
+export const handleDelete = async (req, res) => {
+    try {
+        const user = await User.findOne({ username: req.user.username });
+        if (!user) return res.status(404).json({ message: "User not found" });
+
+        const senderKey = user.username; // or user._id.toString() if sender stores ID
+
+        // 1. Collect Cloudinary public_ids before deleting messages
+        const imageMsgs = await Message.find({
+            sender: senderKey,
+            imageUrl: { $ne: null },
+        }).select("imageUrl");
+
+        const publicIds = imageMsgs
+            .map((m) => getPublicIdFromUrl(m.imageUrl))
+            .filter(Boolean);
+
+        // 2. Delete Cloudinary assets in batches of 100
+        for (let i = 0; i < publicIds.length; i += 100) {
+            await cloudinary.api.delete_resources(publicIds.slice(i, i + 100));
+        }
+
+        // 3. Wipe messages, scrub readBy references, and remove the user
+        await Message.deleteMany({ sender: senderKey });
+        await Message.updateMany({ readBy: senderKey }, { $pull: { readBy: senderKey } });
+        await User.findByIdAndDelete(user._id);
+
+        return res.status(200).json({ message: "Account deleted successfully" });
+    } catch (error) {
+        logger.error("Delete account error:", error);
+        return res.status(500).json({ message: "Failed to delete account" });
     }
 }

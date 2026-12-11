@@ -15,9 +15,9 @@ import corsOptions from "./config/cors.js";
 import { handleHealth } from "./controllers/health.js";
 import { authMiddleware } from "./middleware/auth.js";
 import { handleMessagesSearch } from "./controllers/messages.js";
-import { handleLogin, handleRegister } from "./controllers/auth.js";
+import { handleDelete, handleLogin, handleRegister } from "./controllers/auth.js";
 import { handleUpload } from "./controllers/upload.js";
-import setupChatSockets from "./sockets/chatSockets.js";
+import { setupChatSockets } from "./sockets/chatSockets.js";
 
 
 export const app = express();
@@ -53,6 +53,8 @@ app.get("/", (req, res) => {
 app.post("/login", authLimiter, handleLogin)
 
 app.post("/register", registerLimiter, handleRegister)
+
+app.delete("/account", authMiddleware, handleDelete);
 
 app.post("/upload", authMiddleware, upload.single("image"), handleUpload);
 
